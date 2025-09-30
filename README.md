@@ -11,32 +11,6 @@ This is for personal development usage, and not recommended for production
 
 ---
 
-## 📁 Core Modules Directory Structure (additional directories)
-
-```
-theme/modules
-├── __config/
-│ ├── langs/
-│ │ └── message/message_{country_code_from_wp_config_MESSAGE_LOCALE}.php
-│ ├── Countries.php
-│ ├── CustomStatusCode.php
-│ └── Message.php
-├── __dependencies/
-│ ├── ORM.php
-│ └── QueryBuilder.php
-├── helpers/
-├── base/
-├── API/
-│ ├── middleware/
-│ └── routes/
-├── controllers/
-├── modles/
-├── requests/
-├── resources/
-```
-
----
-
 ## 🧰 Requirements
 
 - Docker & Docker Compose
