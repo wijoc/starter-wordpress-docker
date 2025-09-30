@@ -1,0 +1,86 @@
+services:
+  php-fpm:
+    container_name: your_project_php_fpm
+    # For the php-fpm service, we will create a custom image to install the necessary PHP extensions and setup proper permissions.
+    build:
+      context: .
+      dockerfile: ./docker/common/php-fpm/Dockerfile
+      # target: development
+      args:
+        UID: ${UID:-1000} # If you want to specify UID same with the host
+        GID: ${GID:-1000} # If you want to specify Group ID same with the host
+        XDEBUG_ENABLED: ${XDEBUG_ENABLED:-true}
+        XDEBUG_MODE: develop,coverage,debug,profile
+        XDEBUG_HOST: ${XDEBUG_HOST:-host.docker.internal}
+        XDEBUG_IDE_KEY: ${XDEBUG_IDE_KEY:-DOCKER}
+        XDEBUG_LOG: /dev/stdout
+        XDEBUG_LOG_LEVEL: 0
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      # Mount the application code for live updates
+      - wordpress_data:/var/www/html
+      # - .:/var/www
+    networks:
+      - your-project-development-network
+    depends_on:
+      mysql:
+        condition: service_started # Wait for mysql to start
+
+  wordpress:
+    build:
+      context: .
+      dockerfile: ./docker/development/workspace/Dockerfile
+    restart: always
+    volumes:
+      - wordpress_data:/var/www/html # Copy wordpress core
+      - ./wp-config.php:/var/www/html/wp-config.php # copy wp-config to container to avoid cache(?)
+      - ./wp-content:/var/www/html/wp-content # mount wp-content
+    environment:
+      WORDPRESS_DB_HOST: mysql
+      WORDPRESS_DB_USER: your-db-user
+      WORDPRESS_DB_PASSWORD: your-db-password
+      WORDPRESS_DB_NAME: your-db-name
+    ports:
+      - "8081:80" # Expose WordPress directly
+    networks:
+      - your-project-development-network
+    depends_on:
+      - mysql
+
+  mysql:
+    container_name: your_project_mysql
+    image: mysql:8.0
+    ports:
+      - "3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: your-db-name
+      MYSQL_USER: your-db-user
+      MYSQL_PASSWORD: your-db-password
+    volumes:
+      - your_project_mysql_data:/var/lib/mysql
+    # command: ["mysqld", "--host_cache_size=0"]
+    command: ["mysqld", "--host_cache_size=0", "--skip-ssl"]
+    networks:
+      - your-project-development-network
+
+  phpmyadmin:
+    container_name: your_project_phpmyadmin
+    depends_on:
+      - mysql
+    image: phpmyadmin
+    restart: always
+    ports:
+      - "8091:80"
+    environment:
+      PMA_HOST: your_project_mysql
+      MYSQL_ROOT_PASSWORD: root
+    networks:
+      - your-project-development-network
+
+networks:
+  your-project-development-network:
+
+volumes:
+  wordpress_data:
+  your_project_mysql_data:
